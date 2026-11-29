@@ -46,6 +46,8 @@ public static class ReporteLiquidacionPdf
             p.Content().Column(c =>
             {
                 c.Spacing(16);
+                if (r.Compensacion == FormaCompensacion.Tiempo && r.Redencion is { } red)
+                    c.Item().Element(x => Redencion(x, r, red));
                 c.Item().Element(x => Registros(x, r));
                 c.Item().Element(x => Dias(x, r));
                 var avisos = Avisos(r);
@@ -88,6 +90,8 @@ public static class ReporteLiquidacionPdf
             {
                 c.Spacing(3);
                 c.Item().Element(y => Dato(y, "Guardada", FechaHora(g.CreadaEnUtc)));
+                c.Item().Element(y => Dato(y, "Compensa", r.Compensacion == FormaCompensacion.Tiempo
+                    ? "Redimir en tiempo de descanso" : "Pago en dinero"));
                 if (r.Registros is { Count: > 0 } regs)
                 {
                     var aprobados = regs.Count(x => x.Revision == RevisionSesion.Aprobada);
@@ -103,6 +107,45 @@ public static class ReporteLiquidacionPdf
     {
         row.ConstantItem(62).Text(etiqueta).FontSize(8.5f).SemiBold().FontColor(Suave);
         row.RelativeItem().Text(valor);
+    });
+
+    /// <summary>Tiempo de descanso a redimir: cada categoría con su ponderado (1 + recargo). Solo horas, sin pesos.</summary>
+    private static void Redencion(IContainer x, ResultadoLiquidacion r, RedencionTiempo red) => x.Column(c =>
+    {
+        c.Item().Element(Titulo).Text("Redención en tiempo");
+        c.Item().Table(t =>
+        {
+            t.ColumnsDefinition(d =>
+            {
+                d.RelativeColumn(3);
+                d.RelativeColumn(1);
+                d.RelativeColumn(1);
+                d.RelativeColumn(1.2f);
+            });
+            t.Header(h =>
+            {
+                Encabezado(h.Cell(), "Recargo");
+                Encabezado(h.Cell(), "Trabajadas", derecha: true);
+                Encabezado(h.Cell(), "Ponderado", derecha: true);
+                Encabezado(h.Cell(), "Descanso", derecha: true);
+            });
+            foreach (var tc in r.Totales.Where(tc => tc.Horas > 0))
+            {
+                Celda(t.Cell()).Text(Formato.Nombre(tc.Categoria));
+                Celda(t.Cell()).AlignRight().Text(Formato.Horas(tc.Horas));
+                Celda(t.Cell()).AlignRight().Text($"× {Formato.Factor(tc)}");
+                Celda(t.Cell()).AlignRight().Text(Formato.Horas(tc.HorasRedimibles)).SemiBold();
+            }
+            Celda(t.Cell().ColumnSpan(3)).Text("Total a redimir").SemiBold();
+            Celda(t.Cell()).AlignRight().Text(Formato.Horas(red.HorasEquivalentes)).Bold().FontColor(Azul);
+        });
+        c.Item().PaddingTop(4).Text(tx =>
+        {
+            tx.Span("Equivale a ").FontColor(Suave);
+            tx.Span(Formato.Dias(red)).SemiBold();
+            if (red.JornadaDiaria > 0)
+                tx.Span($" de descanso, con una jornada ordinaria de {Formato.Horas(red.JornadaDiaria)} diarias.").FontColor(Suave);
+        });
     });
 
     private static void Registros(IContainer x, ResultadoLiquidacion r) => x.Column(c =>

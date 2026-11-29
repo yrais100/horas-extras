@@ -60,6 +60,21 @@ public class ReporteTests : IClassFixture<Fabrica>
 
         await EsPdf(await eva.GetAsync($"/api/liquidaciones/{id}/pdf"));
 
+        // Sin elegir nada se guarda para pagar en dinero, pero el detalle ya trae el tiempo equivalente.
+        Assert.Equal("Dinero", detalle.GetProperty("compensacion").GetString());
+        Assert.Equal(5.15m, detalle.GetProperty("redencion").GetProperty("horasEquivalentes").GetDecimal()); // 1,25 + 1,75 + 2,15
+
+        // Guardada para redimir en tiempo: queda la elección y el PDF sale con la tabla de descanso.
+        var enTiempo = await Json(await eva.PostAsJsonAsync("/api/liquidaciones",
+            new { desde = "2026-10-01", hasta = "2026-10-15", compensacion = "Tiempo" }));
+        var idTiempo = enTiempo.GetProperty("id").GetInt32();
+        var detalleTiempo = await Json(await eva.GetAsync($"/api/liquidaciones/{idTiempo}"));
+        Assert.Equal("Tiempo", detalleTiempo.GetProperty("compensacion").GetString());
+        Assert.Equal(7m, detalleTiempo.GetProperty("redencion").GetProperty("jornadaDiaria").GetDecimal());
+        await EsPdf(await eva.GetAsync($"/api/liquidaciones/{idTiempo}/pdf"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await eva.PostAsJsonAsync("/api/liquidaciones",
+            new { desde = "2026-10-01", hasta = "2026-10-15", compensacion = "Trueque" })).StatusCode);
+
         // Nadie más puede bajar el PDF de otra persona.
         Assert.Equal(HttpStatusCode.NotFound, (await fer.GetAsync($"/api/liquidaciones/{id}/pdf")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await fer.PostAsync($"/api/liquidaciones/{id}/enlace-pdf", null)).StatusCode);

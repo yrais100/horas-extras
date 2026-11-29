@@ -81,6 +81,56 @@ public class CalculoTests
     }
 
     [Fact]
+    public void RedencionEnTiempoPonderaCadaRecargo()
+    {
+        // 1 h diurna (×1,25) + 2 h nocturnas (×1,75) + 1 h festiva diurna (×2,15) = 6,9 h de descanso.
+        var r = Liquidador.Liquidar(
+            [T("2026-10-08 18:00", "2026-10-08 21:00"), T("2026-10-12 08:00", "2026-10-12 09:00")],
+            Resolutor(), Oct1, Co("2026-10-13 00:00"));
+        decimal Descanso(Categoria c) => r.Totales.Single(t => t.Categoria == c).HorasRedimibles;
+        Assert.Equal(1.25m, Descanso(Categoria.Diurna));
+        Assert.Equal(3.5m, Descanso(Categoria.Nocturna));
+        Assert.Equal(2.15m, Descanso(Categoria.DominicalDiurna));
+        Assert.Equal(0m, Descanso(Categoria.DominicalNocturna));
+
+        var red = r.Redencion!;
+        Assert.Equal(6.9m, red.HorasEquivalentes);
+        // Es lo mismo que el valor liquidado dividido entre el valor de la hora ordinaria.
+        Assert.Equal(r.ValorTotal / r.ValorHoraActual, red.HorasEquivalentes);
+        Assert.Equal(7m, red.JornadaDiaria); // 42 h semanales → 210 h/mes → 7 h diarias
+        Assert.Equal(0.99m, red.Dias);
+        Assert.Equal(0, red.DiasCompletos);
+        Assert.Equal(6.9m, red.HorasRestantes);
+    }
+
+    [Fact]
+    public void RedencionEnDiasConDominicalNocturna()
+    {
+        // Domingo 11-oct: 4 h dominicales nocturnas (×2,65) = 10,6 h → 1 día de 7 h y 3,6 h.
+        var r = Liquidador.Liquidar([T("2026-10-11 19:00", "2026-10-11 23:00")], Resolutor(), Oct1, Co("2026-10-12 00:00"));
+        var red = r.Redencion!;
+        Assert.Equal(10.6m, red.HorasEquivalentes);
+        Assert.Equal(1.51m, red.Dias);
+        Assert.Equal(1, red.DiasCompletos);
+        Assert.Equal(3.6m, red.HorasRestantes);
+    }
+
+    [Fact]
+    public void RedencionNoDependeDelSalarioYUsaLaJornadaVigente()
+    {
+        // Sin salario no hay valores, pero el tiempo a redimir sí se calcula.
+        var sinSalario = Liquidador.Liquidar([T("2026-10-08 08:00", "2026-10-08 10:00")],
+            new ResolutorParametros(ConfiguracionRecargos.PorDefecto(U), []), Oct1, Co("2026-10-09 00:00"));
+        Assert.Equal(0, sinSalario.ValorTotal);
+        Assert.Equal(2.5m, sinSalario.Redencion!.HorasEquivalentes);
+
+        // Antes del 15-jul-2026 la jornada era de 44 h semanales: 220 h/mes → 7,33 h diarias.
+        var junio = Liquidador.Liquidar([T("2026-06-02 08:00", "2026-06-02 10:00")], Resolutor(),
+            new Periodo(new(2026, 6, 1), new(2026, 6, 15)), Co("2026-06-03 00:00"));
+        Assert.Equal(7.33m, junio.Redencion!.JornadaDiaria);
+    }
+
+    [Fact]
     public void TramoAbiertoSeCuentaHastaAhora()
     {
         var r = Liquidador.Liquidar([new Tramo(Co("2026-10-08 17:00"))], Resolutor(), Oct1, Co("2026-10-08 18:30"));

@@ -43,6 +43,28 @@
             <h2 class="h6 mb-3">@Formato.Fecha(resultado.Desde) – @Formato.Fecha(resultado.Hasta)</h2>
             <ResumenLiquidacion Resultado="resultado" />
             <p class="small text-body-secondary mt-2 mb-0">Valor hora actual: @Formato.Pesos(resultado.ValorHoraActual)</p>
+
+            <div class="mt-3">
+                <div class="small fw-semibold mb-1">¿Cómo se compensan estas horas?</div>
+                <div class="btn-group" role="group" aria-label="Forma de compensación">
+                    <input type="radio" class="btn-check" name="compensacion" id="comp-dinero" checked="@(compensacion == FormaCompensacion.Dinero)"
+                           @onchange="() => compensacion = FormaCompensacion.Dinero" />
+                    <label class="btn btn-outline-primary" for="comp-dinero">Pagar en dinero</label>
+                    <input type="radio" class="btn-check" name="compensacion" id="comp-tiempo" checked="@(compensacion == FormaCompensacion.Tiempo)"
+                           @onchange="() => compensacion = FormaCompensacion.Tiempo" />
+                    <label class="btn btn-outline-primary" for="comp-tiempo">Redimir en tiempo</label>
+                </div>
+            </div>
+
+            @if (compensacion == FormaCompensacion.Dinero)
+            {
+                <div class="kpi total mt-3"><small class="text-body-secondary">A pagar en dinero</small><b>@Formato.Pesos(resultado.ValorTotal)</b></div>
+            }
+            else if (resultado.Redencion is { } red)
+            {
+                <RedencionDescanso Redencion="red" Totales="resultado.Totales" />
+            }
+
             <button class="btn btn-success mt-3" @onclick="Guardar">Guardar esta liquidación</button>
         </div>
     </div>
@@ -83,6 +105,7 @@
     private ResultadoLiquidacion? resultado;
     private string? mensaje;
     private LiquidacionGuardadaDto? guardada;
+    private FormaCompensacion compensacion = FormaCompensacion.Dinero;
 
     protected override Task CargarAsync()
     {
@@ -107,7 +130,8 @@
 
     private Task Guardar() => Intentar(async () =>
     {
-        guardada = await Liquidacion.GuardarAsync(UsuarioId, new Periodo(desde, hasta));
-        mensaje = "Liquidación guardada. La encuentras en Historial, donde también puedes volver a bajar el reporte.";
+        guardada = await Liquidacion.GuardarAsync(UsuarioId, new Periodo(desde, hasta), compensacion);
+        mensaje = (compensacion == FormaCompensacion.Tiempo ? "Liquidación guardada para redimir en tiempo." : "Liquidación guardada para pagar en dinero.")
+            + " La encuentras en Historial, donde también puedes volver a bajar el reporte.";
     });
 }

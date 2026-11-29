@@ -1,4 +1,16 @@
-import { cronometro, fecha, fechaHoraLocal, horaDelDia, horaLocal, horas, leerNumero, nombreCategoria, pesos } from '../formato';
+import {
+  cronometro,
+  dias,
+  factor,
+  fecha,
+  fechaHoraLocal,
+  horaDelDia,
+  horaLocal,
+  horas,
+  leerNumero,
+  nombreCategoria,
+  pesos,
+} from '../formato';
 
 describe('formato', () => {
   it('pesos colombianos sin decimales', () => {
@@ -43,5 +55,19 @@ describe('formato', () => {
     expect(leerNumero('25')).toBe(25);
     expect(leerNumero('')).toBeNull();
     expect(leerNumero('abc')).toBeNull();
+  });
+});
+
+describe('redención en tiempo', () => {
+  const r = { horasEquivalentes: 10.6, jornadaDiaria: 7, dias: 1.51, diasCompletos: 1, horasRestantes: 3.6 };
+
+  it('muestra los días con la jornada ordinaria', () => {
+    expect(dias(r)).toBe('1,51 días (1 día y 3h 36m)');
+    expect(dias({ ...r, dias: 0.99, diasCompletos: 0, horasRestantes: 6.9 })).toBe('0,99 días');
+    expect(dias({ ...r, jornadaDiaria: 0 })).toBe('Falta la jornada mensual para pasarlo a días.');
+  });
+
+  it('muestra el ponderado de cada recargo', () => {
+    expect(factor({ categoria: 'DominicalNocturna', horas: 4, valor: 0, horasRedimibles: 10.6 })).toBe('2,65');
   });
 });

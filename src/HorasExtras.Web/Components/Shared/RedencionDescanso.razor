@@ -1,0 +1,36 @@
+@* Las horas liquidadas convertidas en descanso: cada categoría con su ponderado (1 + recargo). *@
+
+<div class="kpi total mt-3">
+    <small class="text-body-secondary">Tiempo a redimir en descanso</small>
+    <b>@Formato.Horas(Redencion.HorasEquivalentes)</b>
+    <small>@Formato.Dias(Redencion)</small>
+</div>
+<div class="table-responsive mt-2">
+    <table class="table table-sm align-middle mb-1">
+        <thead><tr><th>Recargo</th><th class="text-end">Trabajadas</th><th class="text-end">Ponderado</th><th class="text-end">Descanso</th></tr></thead>
+        <tbody>
+            @foreach (var t in Totales.Where(t => t.Horas > 0))
+            {
+                <tr>
+                    <td>@Formato.Nombre(t.Categoria)</td>
+                    <td class="text-end">@Formato.Horas(t.Horas)</td>
+                    <td class="text-end">× @Formato.Factor(t)</td>
+                    <td class="text-end fw-semibold">@Formato.Horas(t.HorasRedimibles)</td>
+                </tr>
+            }
+            @if (!Totales.Any(t => t.Horas > 0))
+            {
+                <tr><td colspan="4" class="text-body-secondary">Sin horas aprobadas para redimir.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="small text-body-secondary mb-0">
+    Cada hora extra vale 1 hora de descanso más su recargo. Los días se cuentan con la jornada ordinaria de
+    @Formato.Horas(Redencion.JornadaDiaria) diarias.
+</p>
+
+@code {
+    [Parameter, EditorRequired] public RedencionTiempo Redencion { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<TotalCategoria> Totales { get; set; } = default!;
+}

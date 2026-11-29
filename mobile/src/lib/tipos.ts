@@ -55,6 +55,21 @@ export interface TotalCategoria {
   categoria: Categoria;
   horas: number;
   valor: number;
+  /** Horas de descanso que valen estas horas si se redimen en tiempo (horas × (1 + recargo)). */
+  horasRedimibles?: number;
+}
+
+/** Cómo se compensan las horas liquidadas. */
+export type FormaCompensacion = 'Dinero' | 'Tiempo';
+
+/** Lo liquidado convertido en descanso, con el ponderado de cada recargo. */
+export interface RedencionTiempo {
+  horasEquivalentes: number;
+  /** Jornada ordinaria diaria (horas del mes / 30). */
+  jornadaDiaria: number;
+  dias: number;
+  diasCompletos: number;
+  horasRestantes: number;
 }
 
 export interface DetalleDia {
@@ -81,6 +96,9 @@ export interface Liquidacion {
   /** Horas registradas que el administrador aún no revisa; no suman en los totales. */
   horasPorAprobar?: number;
   valorPorAprobar?: number;
+  /** Las guardadas antes de esta opción no lo traen. */
+  redencion?: RedencionTiempo | null;
+  compensacion?: FormaCompensacion;
 }
 
 export interface LiquidacionGuardada {

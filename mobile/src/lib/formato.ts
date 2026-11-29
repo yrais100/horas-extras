@@ -1,4 +1,4 @@
-import type { Categoria, EstadoSesion, Fecha } from './tipos';
+import type { Categoria, EstadoSesion, Fecha, RedencionTiempo, TotalCategoria } from './tipos';
 import { aColombia, leerUtc, partesFecha } from './tiempo';
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -91,4 +91,22 @@ export function leerNumero(texto: string): number | null {
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
   if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
   return Number(t);
+}
+
+/** Decimal con coma y hasta 2 decimales: 1.5 → "1,5". */
+function decimal(n: number): string {
+  return String(Math.round(n * 100) / 100).replace('.', ',');
+}
+
+/** "1,51 días (1 día y 3h 36m)", como Formato.Dias en la web. */
+export function dias(r: RedencionTiempo): string {
+  if (r.jornadaDiaria <= 0) return 'Falta la jornada mensual para pasarlo a días.';
+  const resumen = `${decimal(r.dias)} ${r.dias === 1 ? 'día' : 'días'}`;
+  if (r.diasCompletos === 0 || r.horasRestantes === 0) return resumen;
+  return `${resumen} (${r.diasCompletos} ${r.diasCompletos === 1 ? 'día' : 'días'} y ${horas(r.horasRestantes)})`;
+}
+
+/** Ponderado de una categoría: horas de descanso por hora trabajada (1 + recargo). */
+export function factor(t: TotalCategoria): string {
+  return t.horas > 0 ? decimal((t.horasRedimibles ?? 0) / t.horas) : '';
 }

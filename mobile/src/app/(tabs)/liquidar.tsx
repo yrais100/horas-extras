@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { RedencionDescanso } from '../../components/RedencionDescanso';
 import { ResumenLiquidacion } from '../../components/ResumenLiquidacion';
 import { SelectorFecha } from '../../components/Selectores';
 import { Aviso, Boton, colores, Fila, Pantalla, Suave, Tarjeta } from '../../components/ui';
@@ -8,7 +9,7 @@ import { fecha, horas, pesos } from '../../lib/formato';
 import { useSesion } from '../../lib/sesion';
 import { abrirPdfLiquidacion } from '../../lib/reporte';
 import { hoy, quincenaAnterior, quincenaDe } from '../../lib/tiempo';
-import type { Liquidacion, LiquidacionGuardada, Periodo } from '../../lib/tipos';
+import type { FormaCompensacion, Liquidacion, LiquidacionGuardada, Periodo } from '../../lib/tipos';
 import { mensajeDe } from '../../lib/useCarga';
 
 export default function Liquidar() {
@@ -21,6 +22,7 @@ export default function Liquidar() {
   const [guardando, setGuardando] = useState(false);
   const [guardada, setGuardada] = useState<LiquidacionGuardada | null>(null);
   const [abriendoPdf, setAbriendoPdf] = useState(false);
+  const [compensacion, setCompensacion] = useState<FormaCompensacion>('Dinero');
   const ultimo = useRef(periodo);
 
   const calcular = useCallback(
@@ -52,8 +54,11 @@ export default function Liquidar() {
   const guardar = async () => {
     setGuardando(true);
     try {
-      setGuardada(await api.guardarLiquidacion(periodo));
-      setMensaje('Liquidación guardada. La encuentras en Historial, donde también puedes volver a bajar el reporte.');
+      setGuardada(await api.guardarLiquidacion(periodo, compensacion));
+      setMensaje(
+        `Liquidación guardada para ${compensacion === 'Tiempo' ? 'redimir en tiempo' : 'pagar en dinero'}. ` +
+          'La encuentras en Historial, donde también puedes volver a bajar el reporte.',
+      );
       setError(null);
     } catch (e) {
       setError(mensajeDe(e));
@@ -98,6 +103,27 @@ export default function Liquidar() {
           <Tarjeta titulo={`${fecha(resultado.desde)} – ${fecha(resultado.hasta)}`}>
             <ResumenLiquidacion resultado={resultado} />
             <Suave>Valor hora actual: {pesos(resultado.valorHoraActual)}</Suave>
+            <Text style={e.pregunta}>¿Cómo se compensan estas horas?</Text>
+            <Fila>
+              <Boton
+                titulo="Pagar en dinero"
+                variante={compensacion === 'Dinero' ? 'primario' : 'secundario'}
+                onPress={() => setCompensacion('Dinero')}
+              />
+              <Boton
+                titulo="Redimir en tiempo"
+                variante={compensacion === 'Tiempo' ? 'primario' : 'secundario'}
+                onPress={() => setCompensacion('Tiempo')}
+              />
+            </Fila>
+            {compensacion === 'Dinero' ? (
+              <View style={e.total}>
+                <Text style={e.etiquetaTotal}>A pagar en dinero</Text>
+                <Text style={e.valorTotal}>{pesos(resultado.valorTotal)}</Text>
+              </View>
+            ) : resultado.redencion ? (
+              <RedencionDescanso redencion={resultado.redencion} totales={resultado.totales} />
+            ) : null}
             <Boton titulo="Guardar esta liquidación" variante="exito" onPress={guardar} ocupado={guardando} />
           </Tarjeta>
 
@@ -137,5 +163,9 @@ const e = StyleSheet.create({
     gap: 8,
   },
   fecha: { fontSize: 15, fontWeight: '600', color: colores.texto },
+  pregunta: { fontSize: 14, fontWeight: '600', color: colores.texto },
+  total: { backgroundColor: '#e3f1e9', borderRadius: 10, padding: 10, gap: 2 },
+  etiquetaTotal: { fontSize: 12, color: colores.suave },
+  valorTotal: { fontSize: 18, fontWeight: '700', color: colores.texto },
   etiqueta: { fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, overflow: 'hidden', color: colores.texto },
 });

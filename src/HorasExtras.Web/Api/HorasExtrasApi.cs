@@ -59,7 +59,7 @@ public static class HorasExtrasApi
         api.MapGet("/liquidacion", (LiquidacionService l, ClaimsPrincipal u, DateOnly? desde, DateOnly? hasta, CancellationToken ct) =>
             l.CalcularAsync(u.Id(), Periodo(l, desde, hasta), ct)).WithTags("Liquidación");
         liq.MapPost("/", (LiquidacionService l, ClaimsPrincipal u, PeriodoInput? body, CancellationToken ct) =>
-            l.GuardarAsync(u.Id(), Periodo(l, body?.Desde, body?.Hasta), ct));
+            l.GuardarAsync(u.Id(), Periodo(l, body?.Desde, body?.Hasta), body?.Compensacion ?? FormaCompensacion.Dinero, ct));
         liq.MapGet("/", (LiquidacionService l, ClaimsPrincipal u, CancellationToken ct) => l.HistorialAsync(u.Id(), ct));
         liq.MapGet("/{id:int}", (LiquidacionService l, ClaimsPrincipal u, int id, CancellationToken ct) => l.DetalleGuardadoAsync(u.Id(), id, ct));
         liq.MapDelete("/{id:int}", async (LiquidacionService l, ClaimsPrincipal u, int id, CancellationToken ct) =>
@@ -199,6 +199,6 @@ public record NotaInput(string? Nota);
 
 public record EnlaceDto(string Ruta, DateTime VenceEnUtc);
 
-public record PeriodoInput(DateOnly? Desde, DateOnly? Hasta);
+public record PeriodoInput(DateOnly? Desde, DateOnly? Hasta, FormaCompensacion? Compensacion = null);
 
 public record RolInput(bool EsAdmin);

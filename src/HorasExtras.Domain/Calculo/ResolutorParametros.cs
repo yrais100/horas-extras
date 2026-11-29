@@ -38,6 +38,6 @@ public class ResolutorParametros(ConfiguracionRecargos config, IEnumerable<Salar
             [Categoria.Nocturna] = n,
             [Categoria.DominicalDiurna] = dd,
             [Categoria.DominicalNocturna] = dn,
-        });
+        }, horasMes);
     }
 }

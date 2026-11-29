@@ -14,6 +14,18 @@ public static class Formato
         return $"{min / 60}h {min % 60:00}m";
     }
 
+    /// <summary>"1,5 días (1 día y 3h 30m)" con la jornada ordinaria; sin jornada, solo avisa que falta.</summary>
+    public static string Dias(RedencionTiempo r)
+    {
+        if (r.JornadaDiaria <= 0) return "Falta la jornada mensual para pasarlo a días.";
+        var resumen = $"{r.Dias:0.##} {(r.Dias == 1 ? "día" : "días")}";
+        if (r.DiasCompletos == 0 || r.HorasRestantes == 0) return resumen;
+        return $"{resumen} ({r.DiasCompletos} {(r.DiasCompletos == 1 ? "día" : "días")} y {Horas(r.HorasRestantes)})";
+    }
+
+    /// <summary>Ponderado de una categoría: horas de descanso por hora trabajada (1 + recargo).</summary>
+    public static string Factor(TotalCategoria t) => t.Horas > 0 ? (t.HorasRedimibles / t.Horas).ToString("0.##") : "";
+
     public static string HoraLocal(DateTime? utc) => utc is null ? "" : ZonaHoraria.ALocal(utc.Value).ToString("h:mm tt");
 
     public static string FechaHoraLocal(DateTime? utc) => utc is null ? "" : ZonaHoraria.ALocal(utc.Value).ToString("ddd d MMM, h:mm tt");

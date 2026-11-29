@@ -19,11 +19,16 @@ public class LiquidacionService(IAppDbContextFactory fabrica, TimeProvider reloj
         return await Calcular(db, usuarioId, Consultas.Validar(periodo ?? QuincenaActual()), ct);
     }
 
-    /// <summary>Guarda la liquidación del periodo como histórico (cierre de quincena).</summary>
-    public async Task<LiquidacionGuardadaDto> GuardarAsync(string usuarioId, Periodo? periodo = null, CancellationToken ct = default)
+    /// <summary>
+    /// Guarda la liquidación del periodo como histórico (cierre de quincena), con la forma de compensación elegida:
+    /// pagar en dinero o redimir en tiempo de descanso.
+    /// </summary>
+    public async Task<LiquidacionGuardadaDto> GuardarAsync(string usuarioId, Periodo? periodo = null,
+        FormaCompensacion compensacion = FormaCompensacion.Dinero, CancellationToken ct = default)
     {
+        if (!Enum.IsDefined(compensacion)) throw new DatosInvalidosException("Forma de compensación no válida.");
         await using var db = fabrica.Crear();
-        var r = await Calcular(db, usuarioId, Consultas.Validar(periodo ?? QuincenaActual()), ct);
+        var r = await Calcular(db, usuarioId, Consultas.Validar(periodo ?? QuincenaActual()), ct) with { Compensacion = compensacion };
         var l = new Liquidacion
         {
             UsuarioId = usuarioId, Desde = r.Desde, Hasta = r.Hasta, CreadaEnUtc = Ahora,

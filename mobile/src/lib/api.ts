@@ -1,6 +1,7 @@
 import type {
   Cuenta,
   Festivo,
+  FormaCompensacion,
   Liquidacion,
   LiquidacionGuardada,
   Periodo,
@@ -147,7 +148,8 @@ export class ClienteApi {
   // ---- Liquidación ----
 
   liquidacion = (p?: Periodo) => this.pedir<Liquidacion>('GET', `/api/liquidacion${consulta(p)}`);
-  guardarLiquidacion = (p?: Periodo) => this.pedir<LiquidacionGuardada>('POST', '/api/liquidaciones', p ?? {});
+  guardarLiquidacion = (p?: Periodo, compensacion: FormaCompensacion = 'Dinero') =>
+    this.pedir<LiquidacionGuardada>('POST', '/api/liquidaciones', { ...(p ?? {}), compensacion });
   liquidaciones = () => this.pedir<LiquidacionGuardada[]>('GET', '/api/liquidaciones');
   liquidacionGuardada = (id: number) => this.pedir<Liquidacion>('GET', `/api/liquidaciones/${id}`);
   eliminarLiquidacion = (id: number) => this.pedir<void>('DELETE', `/api/liquidaciones/${id}`);
